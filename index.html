@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Global OSINT Command Center</title>
+
+<style>
+body {
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#071226;
+    color:#00eaff;
+}
+
+header {
+    text-align:center;
+    padding:15px;
+    font-size:22px;
+    background:#0b1d3a;
+    border-bottom:2px solid #00eaff;
+    letter-spacing:1px;
+}
+
+.nav {
+    display:flex;
+    justify-content:center;
+    background:#08182f;
+    border-bottom:1px solid #00eaff;
+}
+
+.nav button {
+    background:none;
+    border:none;
+    color:#00eaff;
+    padding:14px 18px;
+    font-size:14px;
+    cursor:pointer;
+}
+
+.nav button:hover {
+    background:#0f2447;
+}
+
+.nav button.active {
+    background:#00eaff;
+    color:#071226;
+    font-weight:bold;
+}
+
+.tabcontent {
+    display:none;
+    padding:20px;
+}
+
+.feedBox {
+    height:500px;
+    overflow-y:auto;
+    font-size:14px;
+    line-height:1.6;
+}
+
+iframe {
+    width:100%;
+    height:500px;
+    border:none;
+}
+
+.timeBox {
+    font-size:18px;
+    line-height:1.8;
+}
+
+.ticker {
+    background:#051020;
+    padding:8px;
+    border-top:1px solid #00eaff;
+    font-size:13px;
+}
+
+a {
+    color:#00eaff;
+    text-decoration:none;
+}
+a:hover {
+    text-decoration:underline;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+🌍 GLOBAL OSINT COMMAND CENTER
+</header>
+
+<div class="nav">
+<button class="tablink active" onclick="openTab(event,'geo')">Geopolitics</button>
+<button class="tablink" onclick="openTab(event,'military')">Military</button>
+<button class="tablink" onclick="openTab(event,'energy')">Energy</button>
+<button class="tablink" onclick="openTab(event,'earthquakes')">Earthquakes</button>
+<button class="tablink" onclick="openTab(event,'satellite')">Satellite</button>
+<button class="tablink" onclick="openTab(event,'marine')">Maritime</button>
+<button class="tablink" onclick="openTab(event,'time')">World Time</button>
+</div>
+
+<!-- GEOPOLITICS -->
+<div id="geo" class="tabcontent" style="display:block;">
+<h2>📰 Global Geopolitics</h2>
+<div id="geoFeed" class="feedBox">Loading...</div>
+</div>
+
+<!-- MILITARY -->
+<div id="military" class="tabcontent">
+<h2>🪖 Defense & Security</h2>
+<div id="militaryFeed" class="feedBox">Loading...</div>
+</div>
+
+<!-- ENERGY -->
+<div id="energy" class="tabcontent">
+<h2>⚡ Energy & Markets</h2>
+<div id="energyFeed" class="feedBox">Loading...</div>
+</div>
+
+<!-- EARTHQUAKES -->
+<div id="earthquakes" class="tabcontent">
+<h2>🌋 Live Earthquakes (Past Hour)</h2>
+<div id="quakeFeed" class="feedBox">Loading...</div>
+</div>
+
+<!-- SATELLITE -->
+<div id="satellite" class="tabcontent">
+<h2>🛰 Global Satellite</h2>
+<iframe src="https://embed.windy.com/embed2.html?lat=20&lon=0&zoom=2&overlay=satellite"></iframe>
+</div>
+
+<!-- MARITIME -->
+<div id="marine" class="tabcontent">
+<h2>🚢 Global Ship Traffic</h2>
+<iframe src="https://www.marinetraffic.com/en/ais/embed/zoom:2"></iframe>
+</div>
+
+<!-- WORLD TIME -->
+<div id="time" class="tabcontent">
+<h2>🌎 Strategic World Clock</h2>
+<div class="timeBox" id="worldTime"></div>
+</div>
+
+<div class="ticker">
+SYSTEM STATUS: Monitoring geopolitical, military, energy, seismic and maritime activity.
+</div>
+
+<script>
+
+/* TAB SWITCH */
+function openTab(evt, tabName) {
+    let tabcontent = document.getElementsByClassName("tabcontent");
+    let tablinks = document.getElementsByClassName("tablink");
+
+    for (let i = 0; i < tabcontent.length; i++) {
+        tabcontent[i].style.display = "none";
+    }
+
+    for (let i = 0; i < tablinks.length; i++) {
+        tablinks[i].classList.remove("active");
+    }
+
+    document.getElementById(tabName).style.display = "block";
+    evt.currentTarget.classList.add("active");
+}
+
+/* WORKING NEWS METHOD (JSON BASED) */
+async function loadNews(url, elementId){
+    try{
+        const response = await fetch(url);
+        const data = await response.json();
+
+        let output = "";
+
+        data.results.slice(0,15).forEach(article => {
+            output += "<b><a href='" + article.url + "' target='_blank'>" 
+            + article.title + "</a></b><br><br>";
+        });
+
+        document.getElementById(elementId).innerHTML = output;
+
+    } catch {
+        document.getElementById(elementId).innerHTML = "Unable to load feed.";
+    }
+}
+
+/* LOAD FEEDS */
+loadNews("https://api.spaceflightnewsapi.net/v4/articles/?limit=20", "geoFeed");
+loadNews("https://api.spaceflightnewsapi.net/v4/articles/?limit=20", "militaryFeed");
+loadNews("https://api.spaceflightnewsapi.net/v4/articles/?limit=20", "energyFeed");
+
+/* EARTHQUAKES */
+async function loadQuakes(){
+    try{
+        const res = await fetch("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson");
+        const data = await res.json();
+        let output = "";
+
+        data.features.forEach(q => {
+            output += "M" + q.properties.mag + 
+            " | " + q.properties.place + "<br><br>";
+        });
+
+        document.getElementById("quakeFeed").innerHTML = output;
+
+    } catch {
+        document.getElementById("quakeFeed").innerHTML = "Unable to load earthquake data.";
+    }
+}
+loadQuakes();
+
+/* WORLD CLOCK */
+function updateTime(){
+    const now = new Date();
+    const zones = {
+        "Washington DC": "America/New_York",
+        "London": "Europe/London",
+        "Moscow": "Europe/Moscow",
+        "Beijing": "Asia/Shanghai",
+        "Tokyo": "Asia/Tokyo",
+        "Tehran": "Asia/Tehran"
+    };
+
+    let output = "";
+
+    for (let city in zones){
+        const time = new Intl.DateTimeFormat('en-US', {
+            timeZone: zones[city],
+            hour:'2-digit',
+            minute:'2-digit',
+            second:'2-digit'
+        }).format(now);
+
+        output += city + ": " + time + "<br>";
+    }
+
+    document.getElementById("worldTime").innerHTML = output;
+}
+
+setInterval(updateTime,1000);
+updateTime();
+
+/* AUTO REFRESH EVERY 5 MIN */
+setInterval(function(){
+    loadNews("https://api.spaceflightnewsapi.net/v4/articles/?limit=20", "geoFeed");
+    loadNews("https://api.spaceflightnewsapi.net/v4/articles/?limit=20", "militaryFeed");
+    loadNews("https://api.spaceflightnewsapi.net/v4/articles/?limit=20", "energyFeed");
+    loadQuakes();
+}, 300000);
+
+</script>
+
+</body>
+</html>
